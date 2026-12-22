@@ -1,0 +1,12 @@
+{
+  "name":"Punjab Krishi Bhandar",
+  "short_name":"Krishi Bhandar",
+  "description":"Shop management for agricultural inputs",
+  "start_url":"./",
+  "scope":"./",
+  "display":"standalone",
+  "background_color":"#f3f5ef",
+  "theme_color":"#315c3c",
+  "orientation":"portrait",
+  "icons":[{"src":"icon.svg","sizes":"any","type":"image/svg+xml","purpose":"any maskable"}]
+}
