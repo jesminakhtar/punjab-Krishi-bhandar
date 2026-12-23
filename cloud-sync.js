@@ -139,7 +139,7 @@ async function authenticate(mode,email,password){
       status(message,'#326b3f');
       authMessage(message);
     }else{
-      await signInWithEmailAndPassword(auth,email,password);
+      await Promise.race([signInWithEmailAndPassword(auth,email,password),new Promise((_,reject)=>setTimeout(()=>reject(new Error('Sign-in request timed out after 15 seconds. Firebase Auth is not responding; check Firebase Console Authentication settings and authorized domain github.io, or network/content blockers.')),15000))]);
       const message='Sign-in successful.';
       status(message,'#326b3f');
       authMessage(message);
