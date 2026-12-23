@@ -74,7 +74,7 @@ function toggleProfileMenu(){const menu=$('#profileMenu'),btn=$('#profileBtn');i
 function closeProfileMenu(){const menu=$('#profileMenu');if(menu)menu.style.display='none';$('#profileBtn')?.setAttribute('aria-expanded','false')}
 function profileGoSettings(){closeProfileMenu();go('settings')}
 function profileSync(){closeProfileMenu();cloudSyncNow();toast('Cloud sync requested')}
-function profileSignOut(){closeProfileMenu();if(!confirm('Are you sure you want to sign out of Punjab Krishi Bhandar? Your cloud records will remain saved.'))return;const btn=document.querySelector('#profileMenu .btn.danger');if(btn){btn.disabled=true;btn.textContent='Signing out…';}toast('Signing out…');cloudSignOut();setTimeout(()=>{if(btn){btn.disabled=false;btn.textContent='↪ Sign Out';}},1800);}
+function profileSignOut(){closeProfileMenu();cloudSignOut();}
 document.addEventListener('click',e=>{if(!e.target.closest('.profile-wrap'))closeProfileMenu()});
-function cloudSignOut(){window.dispatchEvent(new CustomEvent('pkb-cloud-signout'))}
+function cloudSignOut(){if(!confirm('Are you sure you want to sign out of Punjab Krishi Bhandar? Your cloud records will remain saved.'))return;const buttons=[...document.querySelectorAll('button[onclick*="cloudSignOut"],button[onclick*="profileSignOut"]')];buttons.forEach(btn=>{btn.disabled=true;btn.dataset.signoutOriginal=btn.textContent;btn.textContent='Signing out…';});toast('Signing out…');window.dispatchEvent(new CustomEvent('pkb-cloud-signout'));setTimeout(()=>{buttons.forEach(btn=>{btn.disabled=false;btn.textContent=btn.dataset.signoutOriginal||'Sign out';delete btn.dataset.signoutOriginal;});},1800);}
 </script><script type="module" src="./cloud-sync.js"></script></body></html>
