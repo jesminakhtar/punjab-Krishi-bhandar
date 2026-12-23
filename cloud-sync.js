@@ -21,10 +21,13 @@ const authMessage = message => {
 };
 
 const status = (message, color='') => {
+  // Retain the latest status even when the Cloud Sync settings panel is not mounted.
+  window.pkbLatestCloudStatus={message,color};
   const el=document.getElementById('cloudStatus');
   if(el){el.textContent=message;el.style.color=color||'';}
   const sync=document.getElementById('syncStatus');
   if(sync)sync.textContent=message;
+  window.dispatchEvent(new CustomEvent('pkb-cloud-status',{detail:{message,color}}));
 };
 
 const readLocal = key => {
