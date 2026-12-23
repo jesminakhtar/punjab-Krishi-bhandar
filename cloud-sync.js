@@ -166,14 +166,32 @@ async function syncCollection(user,name,localKey){
   const remote=await getDocs(path);
   const remoteRecords=remote.docs.map(d=>d.data());
   const localRecords=readLocal(localKey);
+  const tombstones=readLocal('pkb_deleted_records');
+  const deletedIds=new Set(tombstones.filter(t=>t&&t.collection===name).map(t=>String(t.id)));
+
+  // Persist soft-delete markers in the same record path. This prevents cloud records
+  // from being merged back into local storage after reloads or on another device.
+  for(const deletedId of deletedIds){
+    await setDoc(
+      doc(firestore,'users',user.uid,'records',name,'items',deletedId),
+      {id:deletedId,deleted:true,deletedAt:new Date().toISOString()},
+      {merge:true}
+    );
+  }
+
+  // Existing cloud tombstones are authoritative too.
+  for(const rec of remoteRecords){
+    if(rec&&rec.id&&rec.deleted===true)deletedIds.add(String(rec.id));
+  }
+
   const merged=new Map();
 
   for(const rec of remoteRecords){
-    if(rec&&rec.id)merged.set(String(rec.id),rec);
+    if(rec&&rec.id&&!rec.deleted&&!deletedIds.has(String(rec.id)))merged.set(String(rec.id),rec);
   }
 
   for(const rec of localRecords){
-    if(rec&&rec.id)merged.set(String(rec.id),rec);
+    if(rec&&rec.id&&!deletedIds.has(String(rec.id)))merged.set(String(rec.id),rec);
   }
 
   const values=[...merged.values()];
@@ -191,6 +209,11 @@ async function syncCollection(user,name,localKey){
     });
 
     await batch.commit();
+  }
+
+  if(deletedIds.size){
+    const remaining=tombstones.filter(t=>!(t&&t.collection===name&&deletedIds.has(String(t.id))));
+    localStorage.setItem('pkb_deleted_records',JSON.stringify(remaining));
   }
 }
 
@@ -277,6 +300,21 @@ window.addEventListener('pkb-cloud-signout',async()=>{
       status(message,'#b94b43');
       authMessage(message);
     }
+  }
+});
+
+window.addEventListener('pkb-record-delete',e=>{
+  const detail=e.detail||{};
+  if(!detail.collection||detail.id==null)return;
+  const queued=readLocal('pkb_deleted_records');
+  const entry={collection:String(detail.collection),id:String(detail.id)};
+  if(!queued.some(t=>t&&t.collection===entry.collection&&String(t.id)===entry.id)){
+    queued.push(entry);
+    localStorage.setItem('pkb_deleted_records',JSON.stringify(queued));
+  }
+  if(activeUser){
+    clearTimeout(debounceTimer);
+    debounceTimer=setTimeout(()=>syncAll(),500);
   }
 });
 
