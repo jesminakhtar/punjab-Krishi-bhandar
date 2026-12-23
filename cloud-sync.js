@@ -219,7 +219,7 @@ async function syncAll(){
     };
 
     await setDoc(
-      doc(firestore,'users',activeUser.uid,'records','shopMeta','profile'),
+      doc(firestore,'users',activeUser.uid,'records','shopMeta','items','profile'),
       meta,
       {merge:true}
     );
